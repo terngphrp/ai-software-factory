@@ -1,0 +1,14 @@
+stages:
+  - name: implement
+    kind: codex
+    prompt: |
+      Inspect the project and implement the requested change. Add relevant tests.
+      Leave edits in the working tree. Do not commit, push or change Git settings.
+      Summarize changes and remaining risks.
+    timeout: 1200
+  - name: unittest
+    kind: test
+    command: [python3, -B, -m, unittest, discover, -v]
+    timeout: 180
+  - name: signoff
+    kind: approval

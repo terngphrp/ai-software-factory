@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Runs · AI Software Factory</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172a31;--muted:#5b7079;--edge:#dce4e6;--green:#00755d;--wash:#e5f6ef}
+body{margin:0;background:#f3f6f7;color:var(--ink);font:14px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main,nav{width:min(1380px,94%);margin:auto}
+header{background:#152a32;color:white}
+nav,.row,form,.brand,.controls,.step,.worker{display:flex;align-items:center;gap:12px}
+nav,.row,.worker{justify-content:space-between}
+nav{height:64px}.brand{font-weight:680;letter-spacing:-.3px;font-size:17px}
+nav svg{width:31px;color:#63e4b7}
+h1,h2,h3,p{margin:0}h1{font-size:30px;letter-spacing:-1px}h2{font-size:17px;letter-spacing:-.3px}
+h3,dt,.label{font-size:11px;font-weight:680;letter-spacing:1.2px;color:var(--muted);text-transform:uppercase}
+small,.sub,time{color:var(--muted);font-size:12px}
+a{color:inherit;text-decoration:none}a:focus-visible,input:focus,button:focus,select:focus{outline:3px solid #399eca}
+main{padding:28px 0 48px}.row{flex-wrap:wrap}
+.panel{background:white;border:1px solid var(--edge);border-radius:14px;overflow:hidden;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);margin:20px 0;gap:1px;background:var(--edge)}
+.stats>div{background:white;padding:18px 22px}.value{font-size:29px;letter-spacing:-1px;font-weight:640;margin:4px 0;font-variant-numeric:tabular-nums}
+.trace{height:5px;display:flex;border-radius:5px;overflow:hidden;gap:2px;background:#edf1f2;margin:8px 0}
+.trace i{background:#14a17e}.trace b{background:#e67560}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(350px,1fr);gap:18px;align-items:start}
+.pad{padding:20px}.line{border-bottom:1px solid var(--edge)}
+form{margin-top:14px;gap:7px;flex-wrap:wrap}
+button,.btn,input,select{font:inherit;color:inherit;background:white;border:1px solid #cdd9dd;padding:8px 12px;border-radius:8px;cursor:pointer}
+input{flex:1;min-width:120px;cursor:text}button,.primary{background:var(--ink);color:white;border-color:var(--ink)}
+button:hover,.primary:hover{background:#27515c}
+.btn:hover,select:hover{border-color:var(--green)}
+.live{color:#6be0b7;font-size:12px}.live:before,.badge:before{content:"";display:inline-block;border-radius:50%;background:currentColor;width:7px;height:7px;margin-right:6px}
+.badge{display:inline-flex;align-items:center;border-radius:6px;padding:4px 9px;background:#edf2f5;color:#445967;font-size:12px;font-weight:600;white-space:nowrap;text-transform:capitalize}
+.waiting{color:#875000;background:#fff2d4}.failed,.rejected{background:#ffebe7;color:#ae3927}
+.running,.editing{background:#e9f1ff;color:#225fb0}.ready,.approved,.finished{color:var(--green);background:var(--wash)}
+.entry{display:block;padding:17px 20px;border-bottom:1px solid var(--edge)}
+.entry:hover{background:#f6fafa}.entry.chosen{background:#eef9f6;box-shadow:inset 4px 0 #069375}
+.entry p{font-size:15px;font-weight:550;margin:7px 0 11px;overflow-wrap:anywhere}
+code,pre,.mono{font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+.tabs{display:flex;border-bottom:1px solid var(--edge);padding:0 20px;gap:24px}
+.tabs a{padding:13px 0;color:var(--muted);font-weight:550}.tabs .on{border-bottom:3px solid var(--green);color:var(--green)}
+.steps{padding-top:14px}
+.step{position:relative;padding:6px 0;min-height:37px;overflow-wrap:anywhere}
+.step+.step:before{content:"";position:absolute;left:11px;bottom:calc(50% + 12px);height:calc(100% - 24px);border-left:2px solid var(--edge)}
+.node{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#edf1f3;font-size:12px}
+.done{background:var(--green);color:white}.current{border:2px solid #c58923;background:#fff6e3}.bad{background:#b03926;color:white}
+.step span:last-child{margin-left:auto}.worker{align-items:start;padding:12px 0;border-bottom:1px solid #edf1f2}
+.wrap,.worker,code,.sub{overflow-wrap:anywhere}.worker:last-child{border:0;padding-bottom:0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:16px;background:#12262e;color:#e1ebee;max-height:540px;overflow:auto}
+.add{color:#83e5b6}.del{color:#ffa99a}.hunk{color:#7dc9f1}
+.notice{margin-top:12px;padding:12px;color:#993023;background:#fff1ef;border-radius:8px;overflow-wrap:anywhere}
+.empty{text-align:center;padding:40px 18px;color:var(--muted)}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.stats>div{padding:14px}.brand{font-size:15px}}
+@media(max-width:560px){.stats{grid-template-columns:1fr 1fr}.stats>div:first-child{grid-column:span 2}.pad,.entry{padding:14px}nav .mono{display:none}main{padding-top:18px}.value{font-size:24px}.controls{gap:6px}input{flex-basis:100%}}
+</style>
+<header><nav>
+<div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 26V13l8 5v-6l8 5V6h7l3 20zM8 22h4m3 0h4m3 0h3"/></svg>AI Software Factory</div>
+<div class="controls"><span class="mono">LOCAL / READ ONLY</span><span class="live">{{ 'Live' if live else 'Paused' }}</span></div>
+</nav></header>
+<main>
+<div class="row"><div><h1>Run monitor</h1><p class="sub">All repositories · All time · Updated {{ now }} UTC</p></div>
+<div class="controls"><a class="btn" href="{{ link(live=0 if live else 1) }}">{{ 'Pause updates' if live else 'Resume updates' }}</a><a class="btn primary" href="{{ link() }}">Refresh</a></div></div>
+<section class="panel stats">
+<div><h3>Total runs</h3><p class="value">{{ summary.runs }}</p><small>{{ summary.active }} active · {{ summary.failed }} failed</small></div>
+<div><h3>Verified</h3><p class="value">{{ summary.verification_percent|string + '%' if summary.verification_percent is not none else '—' }}</p>
+<div class="trace" aria-hidden="true"><i style="flex:{{ summary.verified }}"></i><b style="flex:{{ summary.failed }}"></b></div>
+<small>{{ summary.verified }} of {{ summary.verified+summary.failed }} finished runs</small></div>
+<div><h3>Awaiting review</h3><p class="value">{{ summary.waiting }}</p><a style="color:var(--green)" href="{{ link(status='waiting',run='',page=1,q='') }}">View queue →</a></div>
+<div><h3>Mean run time</h3><p class="value">{{ '%g s'|format(summary.mean_seconds) if summary.timed_runs else '—' }}</p><small>{{ summary.timed_runs }} timed runs</small></div>
+<div><h3>Reported tokens</h3><p class="value">{{ '{:,}'.format(summary.reported_tokens) if summary.runs_with_tokens else '—' }}</p><small>{{ summary.runs_with_tokens }} runs with usage</small></div>
+</section>
+<div class="layout">
+<section class="panel">
+<div class="pad line"><div class="row"><h2>Run history</h2><small>{{ count }} results</small></div>
+<form method="get"><input name="q" type="search" aria-label="Search runs" placeholder="Search task, repo or #ID" value="{{ search }}" maxlength="160">
+<select name="status" aria-label="Run status">{% for s in statuses %}<option value="{{ s }}" {{ 'selected' if status==s }}>{{ 'All statuses' if s=='all' else s|capitalize }}</option>{% endfor %}</select>
+<input type="hidden" name="live" value="{{ live|int }}"><button>Filter</button><a class="btn" href="?live={{ live|int }}">Reset</a></form></div>
+{% for r in rows %}
+<a class="entry {{ 'chosen' if selected==r }}" href="{{ link(run=r.id,tab='details') }}">
+<div class="row"><strong class="mono">#{{ r.id }} · {{ r.repo }}</strong><span class="badge {{ r.status }}">{{ r.status }}</span></div>
+<p>{{ r.task }}</p><div class="row"><time>{{ r.created }} UTC</time><small>{{ r.stage or 'Starting' }}{% if r.seconds is not none %} · {{ r.seconds }}s{% endif %}{% if r.tokens is not none %} · {{ r.tokens }} tokens{% endif %}</small></div></a>
+{% else %}<p class="empty">No matching runs. Try clearing the filters.</p>{% endfor %}
+{% if pages>1 %}<div class="row pad">{% if page>1 %}<a href="{{ link(page=page-1,run='') }}">← Previous</a>{% endif %}Page {{ page }} of {{ pages }}{% if page<pages %}<a href="{{ link(page=page+1,run='') }}">Next →</a>{% endif %}</div>{% endif %}
+</section>
+<aside class="panel">
+{% if selected %}
+<div class="pad line"><div class="row"><h2>Run #{{ selected.id }}</h2><span class="badge {{ selected.status }}">{{ selected.status }}</span></div>
+<p class="wrap" style="margin:10px 0">{{ selected.task }}</p><div class="sub">{{ selected.repo }} · Base <code>{{ detail.base[:10] }}</code></div>
+{% if detail.error %}<div class="notice">{{ detail.error }}</div>{% endif %}</div>
+<div class="tabs"><a class="{{ 'on' if tab=='details' }}" href="{{ link(run=selected.id,tab='details') }}">Workflow</a>
+<a class="{{ 'on' if tab=='patch' }}" href="{{ link(run=selected.id,tab='patch',live=0) }}">Patch</a></div>
+{% if tab=='patch' %}
+{% if detail.diff %}<pre>{% for line in detail.diff.splitlines() %}<span class="{{ 'add' if line.startswith('+') else 'del' if line.startswith('-') else 'hunk' if line.startswith('@@') else '' }}">{{ line }}</span>
+{% endfor %}</pre>{% if detail.truncated %}<p class="pad">Preview limited to 128 KB. Review the full patch in the CLI.</p>{% endif %}
+{% else %}<p class="empty">No patch available.</p>{% endif %}
+{% else %}
+<div class="pad line"><h3>Pipeline</h3><div class="steps">
+{% set idx=detail.stages.index(selected.stage) if selected.stage in detail.stages else -1 %}
+{% for stage in detail.stages %}
+{% set done=loop.index0<idx or selected.status=='approved' %}
+{% set active=loop.index0==idx and not done %}
+<div class="step"><span class="node {{ 'done' if done else 'bad' if active and selected.status in ['failed','rejected'] else 'current' if active }}">{{ '✓' if done else loop.index }}</span>
+<strong>{{ stage }}</strong><span class="sub">{{ 'Complete' if done else selected.status|capitalize if active else 'Pending' }}</span></div>
+{% endfor %}</div></div>
+{% if detail.workers %}<div class="pad line"><h3>Workers · {{ detail.workers|length }}</h3>
+{% for w in detail.workers %}<div class="worker"><div><strong>{{ w.name }}</strong>
+{% if w.paths %}<div class="sub" style="white-space:pre-line">{{ w.paths }}</div>{% endif %}
+{% if w.tokens is not none %}<small>{{ w.tokens }} tokens</small>{% endif %}
+{% if w.error %}<div class="notice">{{ w.error }}</div>{% endif %}</div><span class="badge {{ w.status }}">{{ w.status }}</span></div>{% endfor %}</div>{% endif %}
+{% endif %}
+<div class="pad"><h3>Inspect in terminal</h3><code>./factory show {{ selected.id }}</code>
+{% if detail.decided %}<p class="sub">Decision recorded {{ detail.decided }} UTC</p>{% endif %}</div>
+{% else %}<p class="empty">Select a run to inspect its workflow.</p>{% endif %}
+</aside></div>
+<p class="sub" style="margin-top:14px">{{ summary.approved }} approved · {{ summary.rejected }} rejected · Verification includes runs that reached review, regardless of the later decision.</p>
+{% if experiments %}
+<section class="panel pad" style="margin-top:20px">
+<div class="row line" style="padding-bottom:12px"><h2>Recent experiments</h2><small>Separate from run totals · UTC</small></div>
+{% for exp in experiments %}
+<div class="worker">
+<div class="wrap"><strong>{{ exp.mode|capitalize }}</strong> <code>{{ exp.name }}</code>
+{% if exp.checked %}<small> · Independent check</small>{% endif %}
+{% if exp.comparison %}
+<div class="sub">Paired passes {{ exp.comparison.paired_passes }} · Gains {{ exp.comparison.gains|length }} · Regressions {{ exp.comparison.regressions|length }} · Unavailable {{ exp.comparison.unavailable_pairs|length }}</div>
+<div class="sub">Candidate minus baseline · Time {{ exp.comparison.mean_seconds_delta if exp.comparison.mean_seconds_delta is not none else '—' }} s · Tokens {{ exp.comparison.mean_tokens_delta if exp.comparison.mean_tokens_delta is not none else '—' }}</div>
+{% endif %}</div>
+<div>{% if not exp.complete %}<small>Incomplete · {{ exp.count }}/{{ exp.expected }}</small>{% endif %}
+{% for name,counts in exp.summary.items() %}<div class="badge {{ 'ready' if counts[0]==counts[1] else 'failed' }}">{{ name }} {{ counts[0] }}/{{ counts[1] }}</div> {% endfor %}</div>
+</div>
+{% endfor %}
+</section>
+{% endif %}
+</main>
+{% if live %}<script nonce="{{ nonce }}">setInterval(()=>{if(!document.hidden&&!document.activeElement?.closest('form')&&!window.getSelection().toString()) location.reload()},5000)</script>{% endif %}
+</html>

@@ -1,0 +1,10 @@
+.factory/
+__pycache__/
+.venv/
+*.pyc
+.env
+.env.*
+!.env.example
+.DS_Store
+.pytest_cache/
+.coverage

@@ -1,0 +1,17 @@
+stages:
+  - name: implement
+    kind: codex
+    prompt: |
+      Follow your assignment exclusively. Do not commit or push.
+      A sibling may be implementing the behavior your tests expect.
+      Leave edits in your own worktree and describe any unverified assumptions.
+    workers:
+      - "implementation=Change only production files to implement the task. Leave tests to coverage."
+      - "coverage=Change only test files. Write regression tests for the requested behavior."
+    timeout: 1200
+  - name: unittest
+    kind: test
+    command: [python3, -B, -m, unittest, discover, -v]
+    timeout: 180
+  - name: signoff
+    kind: approval
