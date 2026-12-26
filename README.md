@@ -2,9 +2,23 @@
 
 Run one Codex worker by default, or assign separate parts of a task to 2–4 concurrent workers. Every run requires tests and a manual decision on one combined patch. The controller tests the patch in a separate fresh clone and leaves the source repository unchanged. It never pushes or merges.
 
+## Project layout
+
+| Path | Contents |
+| --- | --- |
+| `factory` | CLI entry point |
+| [ai_factory/](ai_factory/) | Controller, workers, safeguards, metrics, experiments and dashboard |
+| [ai_factory/templates/](ai_factory/templates/) | Dashboard HTML template |
+| [blueprints/](blueprints/) | Default and parallel workflow definitions |
+| [tests/](tests/) | Test suites, shared fixtures and opt-in live smoke test |
+| [examples/](examples/) | Independent checks for sample projects |
+| `.factory/` | Local SQLite history, patches, logs, worktrees and reports, excluded from Git |
+
+The CLI uses the bundled default blueprint. For compatibility, a bare `blueprint.yaml` or `parallel.yaml` argument still resolves to the bundled file when no file of that name exists in the working directory. Explicit custom paths are resolved from the working directory.
+
 ## Local setup
 
-Requires Python 3.10+, PyYAML 6, Jinja2 for the dashboard, Git and a signed-in Codex CLI on PATH. Run from this directory. If any Python dependencies are missing, install it in a virtual environment with `python3 -m pip install -r requirements.txt`.
+Requires Python 3.10+, PyYAML 6, Jinja2 for the dashboard, Git and a signed-in Codex CLI on PATH. Run from this directory. If any Python dependencies are missing, install them in a virtual environment with `python3 -m pip install -r requirements.txt`.
 
 ```sh
 ./factory --help
@@ -26,7 +40,7 @@ Open the complete URL printed in the terminal. It includes a random path that ch
 - `./factory metrics` prints aggregate JSON without a server. Verified means the run reached signoff. Its denominator is all verified plus failed runs, including failures before tests. Approval and rejection are separate counts.
 - Mean elapsed time covers runs recorded since timing was installed, from insertion until failure or arrival at signoff, including manual editing time in prepare mode. It excludes the wait for approval. Legacy times remain unknown.
 - Token totals are best effort. An automatic run counts only when every worker has a recognizable trailing `tokens used` summary in its local CLI output. Missing summaries, older runs and interactive sessions contribute no observations. No monetary cost is inferred. Coverage counts and null values distinguish unavailable data from measured zeroes.
-- Run `python3 -m unittest test_dashboard -v` to exercise the HTTP handler using local socket pairs without opening a TCP listener.
+- Run `python3 -m unittest tests.test_dashboard -v` to exercise the HTTP handler using local socket pairs without opening a TCP listener.
 
 ## Evaluate changes on historical tasks
 
@@ -43,10 +57,10 @@ Replay checks the stored SHA-256 and runs the original test commands on the stor
 ### Compare two blueprints
 
 ```sh
-./factory benchmark --runs 3 --candidate parallel.yaml --check examples/check_prices.py
+./factory benchmark --runs 3 --candidate blueprints/parallel.yaml --check examples/check_prices.py
 ```
 
-This example starts **three real Codex requests** per round, one for the default blueprint and two for the parallel candidate. Check the assignment text and usage budget first. To change only the selected model, copy blueprint.yaml and add a `model` key to its codex stage with an accessible Codex model ID. Omit it for the CLI default. Both blueprints must have identical test and approval stages. The baseline defaults to blueprint.yaml and can be changed with `--baseline`. Use `--repeat 2` through `--repeat 5` for more rounds. The order alternates between cases and rounds.
+This example starts **three real Codex requests** per round, one for the default blueprint and two for the parallel candidate. Check the assignment text and usage budget first. To change only the selected model, copy `blueprints/blueprint.yaml` and add a `model` key to its codex stage with an accessible Codex model ID. Omit it for the CLI default. Both blueprints must have identical test and approval stages. The baseline defaults to `blueprints/blueprint.yaml` and can be changed with `--baseline`. Use `--repeat 2` through `--repeat 5` for more rounds. The order alternates between cases and rounds.
 
 - Trial data, selected plans, task text, logs and patches stay under `.factory/experiments/`. Each experiment has its own report.json. Partial results are saved after each trial. A failed trial returns a nonzero exit after the remaining trials finish. Normal metrics and the approval queue are untouched.
 - The dashboard displays the five most recent experiment summaries. A pass means the patch cleared the selected checks. It is not evidence of human approval, production readiness or financial savings.
@@ -76,7 +90,7 @@ Choose a trusted local Git repository with a clean working tree and at least one
 Choose independent assignments with separate files. For a Python implementation and regression tests, use the included blueprint.
 
 ```sh
-./factory run --repo /path/to/project --blueprint parallel.yaml \
+./factory run --repo /path/to/project --blueprint blueprints/parallel.yaml \
   'Fix total_cents so each unit price is multiplied by its quantity'
 ```
 
@@ -124,7 +138,7 @@ Approval requires the reviewed digest, the original clean source commit and a su
 
 ## Customize
 
-Copy blueprint.yaml and supply `--blueprint /path/to/custom.yaml` to run. Use a unique name for every stage. The order is codex, test(s), approval. Each command is an argument list executed directly in the clone. For example use `command: [npm, test]` for a prepared Node project. A fresh clone has no ignored dependencies, local environment files or initialized submodules. If needed, configure a trusted setup command as an extra test stage before the actual tests. Ignore generated build artifacts in the target repository. Any change to the candidate diff during testing fails the run.
+Copy `blueprints/blueprint.yaml` and supply `--blueprint /path/to/custom.yaml` to run. Use a unique name for every stage. The order is codex, test(s), approval. Each command is an argument list executed directly in the clone. For example use `command: [npm, test]` for a prepared Node project. A fresh clone has no ignored dependencies, local environment files or initialized submodules. If needed, configure a trusted setup command as an extra test stage before the actual tests. Ignore generated build artifacts in the target repository. Any change to the candidate diff during testing fails the run.
 
 Timeout values are seconds, default 300. Nonzero exits, a timeout, no patch, a changed HEAD or an absent summary, empty suite or entirely skipped suite in the bundled unittest command fail the run. Custom commands must themselves fail on missing tests. Rerun failed work as a new run. SQLite history is in `.factory/history.db` with UTC timestamps. An abrupt system shutdown can leave a running entry. Interrupted automatic runs cannot be resumed. An editing run can be verified later.
 
@@ -132,7 +146,7 @@ Timeout values are seconds, default 300. Nonzero exits, a timeout, no patch, a c
 
 - The controller compares the staged changes with the original commit in a fresh clone before executing tests. The approval command repeats the structural check, including for waiting runs created before this feature.
 - Existing Python test files may add uniquely named `test_*` functions or methods. Original code, assertion bodies, decorators and class definitions must remain structurally intact. Use a new test file when new imports, fixtures or classes are needed. Change obsolete expectations in a separate, human-reviewed commit.
-- Deleting, renaming or replacing protected tests is rejected. The path rules in `safeguards.py` cover common test directories, Python discovery names, common test suffixes and selected test configuration files. New regular test files are allowed. For other languages, add tests in new files. Unusual naming conventions and behavior changed indirectly through application code require human review.
+- Deleting, renaming or replacing protected tests is rejected. The path rules in `ai_factory/safeguards.py` cover common test directories, Python discovery names, common test suffixes and selected test configuration files. New regular test files are allowed. For other languages, add tests in new files. Unusual naming conventions and behavior changed indirectly through application code require human review.
 - When the first test command is the bundled unittest discovery command, protected paths changed and the base contains test Python files, the controller also runs the original suite against the edited application in a separate checkout. See `original-tests.log` in the run directory. Custom commands still receive the structural check. They must enforce their own discovery and coverage requirements.
 - Every controller-run test, including replay and external checks, receives a temporary home and temporary directory. The environment contains only absolute PATH entries, temporary paths and fixed locale, color and Python flags. User-site packages are disabled. Install dependencies in an active virtual environment. Codex itself retains its normal authentication environment.
 

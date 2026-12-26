@@ -8,9 +8,7 @@ import sqlite3
 import tempfile
 import unittest
 
-import dashboard
-import metrics
-import parallel
+from ai_factory import dashboard, metrics, parallel
 
 
 class Dashboard(unittest.TestCase):

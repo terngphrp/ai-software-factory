@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 from threading import Event
 
-from safeguards import InfrastructureError
+from .safeguards import InfrastructureError
 
 
 def assignments(specs):

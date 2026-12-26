@@ -13,13 +13,19 @@ import time
 
 import yaml
 
-import metrics
-import parallel
-import safeguards
+from . import metrics, parallel, safeguards
 
-HOME = Path(__file__).resolve().parent
+HOME = Path(__file__).resolve().parents[1]
+BLUEPRINTS = HOME / "blueprints"
 STATE = HOME / ".factory"
 UNITTEST = ["python3", "-B", "-m", "unittest", "discover", "-v"]
+
+
+def blueprint_path(value):
+    path = Path(value)
+    if value in {"blueprint.yaml", "parallel.yaml"} and not path.exists():
+        return BLUEPRINTS / value
+    return path
 
 
 def blueprint(path):
@@ -353,7 +359,7 @@ def main():
         start.add_argument("--worker", action="append", metavar="NAME=ASSIGNMENT",
                            help="Repeat 2 to 4 times for independent worktrees")
         start.add_argument("--repo", type=Path, default=Path.cwd())
-        start.add_argument("--blueprint", type=Path, default=HOME / "blueprint.yaml")
+        start.add_argument("--blueprint", type=blueprint_path, default=BLUEPRINTS / "blueprint.yaml")
     view = sub.add_parser("dashboard", help="Start the read-only local dashboard")
     view.add_argument("--port", type=int, default=8765)
     sub.add_parser("metrics", help="Print aggregate metrics as JSON")
@@ -378,10 +384,10 @@ def main():
         if action != "improve":
             command.add_argument("--check", type=Path, help="Extra trusted Python check on a fresh patch clone")
         if action == "benchmark":
-            command.add_argument("--candidate", type=Path, required=True)
+            command.add_argument("--candidate", type=blueprint_path, required=True)
             command.add_argument("--repeat", type=int, choices=range(1, 6), default=1)
         if action != "replay":
-            command.add_argument("--baseline", type=Path, default=HOME / "blueprint.yaml")
+            command.add_argument("--baseline", type=blueprint_path, default=BLUEPRINTS / "blueprint.yaml")
     args = parser.parse_args()
     os.umask(0o077)
     for key in list(os.environ):
@@ -391,13 +397,13 @@ def main():
         STATE.mkdir(exist_ok=True)
         db = connect(STATE)
         if args.action in ("benchmark", "improve", "replay"):
-            import experiments
+            from . import experiments
             experiments.handle(db, args)
         elif args.action == "metrics":
             print(json.dumps(metrics.summarize(metrics.history(db)), indent=2))
         elif args.action == "dashboard":
             try:
-                import dashboard
+                from . import dashboard
             except ModuleNotFoundError as exc:
                 if exc.name != "jinja2":
                     raise

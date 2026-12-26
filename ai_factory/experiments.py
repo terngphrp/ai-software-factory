@@ -12,9 +12,8 @@ from types import SimpleNamespace
 
 import yaml
 
-import factory
-import metrics
-from safeguards import InfrastructureError
+from . import factory, metrics
+from .safeguards import InfrastructureError
 
 
 def directory(kind):
